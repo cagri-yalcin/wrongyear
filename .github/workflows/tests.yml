@@ -1,0 +1,104 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: node --test
+      - name: Install it the way a user does
+        shell: bash
+        run: |
+          npm pack --silent
+          npm install --global --ignore-scripts ./wrongyear-*.tgz
+          wrongyear --help
+
+  real:
+    name: the real programs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: |
+          npm install --no-save --ignore-scripts --prefix build/js moment@2.31.0 dayjs@1.11.23 date-fns@4.4.0
+          sudo systemctl start postgresql mysql
+      - name: Random patterns and days, new ones on every push
+        run: |
+          export PATH="$JAVA_HOME_21_X64/bin:$PATH" MYSQL="-uroot -proot"
+          sudo --preserve-env=MYSQL env "PATH=$PATH" python3 bench/real.py build/js --asks 20000 --seed "$GITHUB_RUN_NUMBER"
+
+  page:
+    name: the page in Chromium
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: |
+          python -m pip install playwright
+          playwright install chromium
+          npm install --no-save --ignore-scripts --prefix build/axe axe-core@4.14.1
+      - run: python bench/check_page.py build/axe/node_modules/axe-core/axe.min.js
+
+  publish:
+    name: publish the page
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    needs: [test, real, page, lint]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+      contents: read
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: site
+      # Without this, GitHub twice did not find what had just been uploaded.
+      - run: sleep 20
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  lint:
+    name: lint and workflow security
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python -m pip install ruff
+      - run: ruff check .
+      - run: ruff format --check .
+      - uses: cagri-yalcin/ciwarden@fc569a402a91c581f3125369964da242d0bb0397 # v0.1.0

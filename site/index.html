@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WrongYear: does your date pattern write the right date?</title>
+<meta name="description" content="YYYY-MM-dd writes December 31, 2026 as 2027-12-31. Paste a date pattern for Java, .NET, Python, PHP, SQL or JavaScript and see what it really writes.">
+<meta property="og:title" content="It is December 31, 2026. The log says 2027.">
+<meta property="og:description" content="Paste a date pattern and see what ten programs really write.">
+<meta property="og:image" content="https://cagri-yalcin.github.io/wrongyear/card.png">
+<meta property="og:url" content="https://cagri-yalcin.github.io/wrongyear/">
+<meta name="twitter:card" content="summary_large_image">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M0 0h16v16H0z' fill='%2315b27c'/%3E%3Cpath d='M2 3h12v11H2z' fill='%23fff'/%3E%3Cpath d='M9 9h4v4H9z' fill='%2304160f'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/condensed.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1><span>It is December 31, 2026.</span> <span>The log says 2027.</span></h1>
+  <p class="lead">In many programs <code>yyyy</code> is the year and <code>YYYY</code> is the year that the week belongs to. On most days both are the same, so no test notices. Around New Year they are not.</p>
+</header>
+<main>
+  <form id="ask">
+    <div><label for="program">Program</label><select id="program"></select></div>
+    <div><label for="pattern">Pattern</label><input id="pattern" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="80"></div>
+    <div><label for="day">Day and time</label><input id="day" type="datetime-local" step="1" min="1971-01-01T00:00" max="2099-12-31T23:59"></div>
+    <div id="region"><label for="rule">Region of the program</label><select id="rule"><option value="US">United States</option><option value="TR">Türkiye</option><option value="ISO">Germany, UK, France (ISO weeks)</option></select></div>
+  </form>
+  <section class="first" aria-labelledby="answer">
+    <div id="pair"><div><h2 id="l-now">The day</h2><p id="now"></p></div><div id="box"><h2 id="l-says">It writes</h2><p id="says" aria-live="polite"></p></div></div>
+    <h2 id="answer"></h2>
+    <ul id="hints"></ul>
+    <p id="fixed"></p>
+    <div id="days"></div>
+  </section>
+  <noscript><p>This page works it out in your browser and needs JavaScript for it.</p></noscript>
+
+  <section aria-labelledby="easy">
+    <h2 id="easy">What is easy to miss</h2>
+    <ul>
+      <li><strong>The same line, another region, another year.</strong> Java with <code>YYYY-MM-dd</code> writes January 1, 2027 as 2026 in Germany and as 2027 in the United States and Türkiye. There it is December 31 that goes wrong.</li>
+      <li><strong><code>MM</code> and <code>mm</code>.</strong> One is the month and one the minute, in most programs. In PostgreSQL both are the month, so <code>HH24:MM</code> shows the month after the hour, all month long.</li>
+      <li><strong><code>DD</code> in Java is the day of the year.</strong> <code>yyyy-MM-DD</code> is right until the end of January.</li>
+      <li><strong><code>hh</code> without AM or PM.</strong> An attack at 15:00 stands in the log at 03:00.</li>
+      <li><strong>Moment.js does it the other way round.</strong> There <code>YYYY</code> and <code>DD</code> are right, and <code>dd</code> writes Mo, Tu, We.</li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="fix">
+    <h2 id="fix">What to do</h2>
+    <ul>
+      <li><strong>Use what is ready</strong>, such as <code>ISO_LOCAL_DATE</code> in Java, <code>isoformat()</code> in Python, <code>"o"</code> in .NET and <code>toISOString()</code> in JavaScript.</li>
+      <li><strong>Test with December 31 and with January 1</strong>, at 15:45, in years such as 2026 and 2027.</li>
+      <li><strong>Write the year of the week only next to a week</strong>, as in 2026-W53.</li>
+      <li><strong>If old logs are wrong</strong>, compare them with the time of the file or with another log before you sort by date.</li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="checked">
+    <h2 id="checked">Is this right?</h2>
+    <p>The real programs wrote millions of random dates with random patterns, and this page has to write the same, letter by letter. <a href="https://github.com/cagri-yalcin/wrongyear#how-it-is-checked">See how it is checked</a>, or <a href="https://github.com/cagri-yalcin/wrongyear">search your own code for such patterns</a>.</p>
+  </section>
+</main>
+<footer><p>WrongYear is free and open source. Made by <a href="https://github.com/cagri-yalcin">İbrahim Çağrı Yalçın</a>. Nothing you type leaves this page. <a href="https://cagri-yalcin.github.io/">More tools</a></p></footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>

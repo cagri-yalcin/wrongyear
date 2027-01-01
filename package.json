@@ -1,0 +1,20 @@
+{
+  "name": "wrongyear",
+  "version": "0.1.0",
+  "description": "It is December 31, 2026. The log says 2027. What does your date pattern really write?",
+  "type": "module",
+  "bin": {
+    "wrongyear": "bin/wrongyear.mjs"
+  },
+  "files": [
+    "bin",
+    "site/dates.js"
+  ],
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT"
+}
